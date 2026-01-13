@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> WebRTC</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e0e1e7 0%, #f0f0f0 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+
+        .section {
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .video-container {
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            aspect-ratio: 16 / 9;
+            position: relative;
+        }
+
+        .video-container video {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .video-label {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 10;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 16px;
+            font-size: 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #667eea;
+            color: white;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        button:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        button.danger {
+            background: #ff6b6b;
+        }
+
+        button.danger:hover:not(:disabled) {
+            background: #ee5a52;
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        button.mute-btn {
+            background: #ff9800;
+        }
+
+        button.mute-btn:hover:not(:disabled) {
+            background: #e68900;
+            box-shadow: 0 5px 15px rgba(255, 152, 0, 0.4);
+        }
+
+        button.mute-btn.muted {
+            background: #f44336;
+        }
+
+        button.mute-btn.muted:hover:not(:disabled) {
+            background: #da190b;
+        }
+
+        input[type="file"] {
+            padding: 8px;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            cursor: pointer;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        input[type="text"] {
+            padding: 10px;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            font-size: 14px;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        input[type="text"]:disabled {
+            background: #f0f0f0;
+            cursor: not-allowed;
+        }
+
+        select {
+            padding: 10px;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            font-size: 14px;
+            flex: 1;
+            min-width: 150px;
+            background: white;
+            cursor: pointer;
+        }
+
+        select:disabled {
+            background: #f0f0f0;
+            cursor: not-allowed;
+        }
+
+        .status {
+            background: #f0f0f0;
+            border: 2px solid #ddd;
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 14px;
+            color: #666;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+            border-color: #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-color: #f5c6cb;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #0c5460;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .screen-share-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            grid-column: 1 / -1;
+            margin-top: 20px;
+        }
+
+        .screen-share-section h2 {
+            color: white;
+            margin-bottom: 15px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 10px;
+        }
+
+        .screen-share-container {
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            aspect-ratio: 16 / 9;
+            position: relative;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+        }
+
+        .screen-share-container.active {
+            display: flex;
+        }
+
+        .screen-share-container video {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain;
+        }
+
+        /* .screen-share-container::before {
+            content: '📺 Waiting for screen share...';
+            color: #999;
+            font-size: 16px;
+            position: absolute;
+        } */
+
+        .screen-share-container video:not([src=""])~ ::before {
+            display: none;
+        }
+
+        .fullscreen-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 18px;
+            cursor: pointer;
+            z-index: 10;
+            transition: background 0.3s ease;
+        }
+
+        .fullscreen-btn:hover {
+            background: rgba(0, 0, 0, 0.8);
+        }
+
+        .fullscreen-btn:active {
+            transform: scale(0.95);
+        }
+
+        .screen-share-container:fullscreen {
+            width: 100vw;
+            height: 100vh;
+            aspect-ratio: auto;
+        }
+
+        .screen-share-container:fullscreen video {
+            width: 100%;
+            height: 100%;
+        }
+
+        .screen-share-label {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.01);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 10;
+        }
+
+        .screen-share-info {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .screen-share-info.active {
+            background: rgba(76, 175, 80, 0.2);
+            border-color: #4caf50;
+        }
+
+        .screen-share-status {
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .screen-share-status.sharing {
+            background: #4caf50;
+            color: white;
+        }
+
+        .screen-share-status.waiting {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 24px;
+            }
+
+            button {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+
+            input[type="file"] {
+                min-width: 100px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="main-container">
+        <div class="header">
+            <h1>Share</h1>
+        </div>
+
+        <div class="content">
+
+                <div class="section">
+                    <h2>Your Webcam</h2>
+                    <div class="video-container">
+                        <div class="video-label">Local Video</div>
+                        <video id="localVideo" autoplay playsinline muted></video>
+                    </div>
+                    <div class="controls">
+                        <button id="startBtn">Start Webcam</button>
+                    </div>
+                </div>
+
+
+                <div class="section">
+                    <h2> Friend's Webcam</h2>
+                    <div class="video-container">
+                        <div class="video-label">Remote Video</div>
+                        <video id="remoteVideo" autoplay playsinline></video>
+                    </div>
+                    <div class="controls">
+                        <input type="text" id="roomInput" placeholder="Enter room ID" />
+                        <button id="connectBtn" disabled>Join Room</button>
+                        <button id="muteVideoBtn" class="mute-btn" disabled title="Mute Video">video off</button>
+                        <button id="muteAudioBtn" class="mute-btn" disabled title="Mute Audio">audio off</button>
+                        <button id="hangupBtn" class="danger" disabled>Hangup</button>
+                    </div>
+                    <div id="status" class="status">Initializing...</div>
+                </div>
+
+                <div class="section screen-share-section">
+
+                    <div class="screen-share-container" id="screenShareContainer">
+                        <div class="screen-share-label"></div>
+                        <video id="screenShareVideo" autoplay playsinline></video>
+                        <button id="fullscreenBtn" class="fullscreen-btn" title="Toggle Fullscreen">.</button>
+                    </div>
+                    <div class="screen-share-status" id="screenShareStatus">No one is sharing</div>
+                    <div class="controls">
+                        <button id="startScreenBtn">Start Screen Share</button>
+                        <button id="stopScreenBtn" class="danger" disabled>Stop Screen Share</button>
+                    </div>
+                </div>
+
+
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
